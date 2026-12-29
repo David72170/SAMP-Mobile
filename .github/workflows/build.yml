@@ -31,7 +31,7 @@ jobs:
           yes | $SDKM --licenses >/dev/null || true
           $SDKM "ndk;27.0.12077973" "cmake;3.22.1"
 
-      - name: Debug: list files
+      - name: Debug list files
         run: ls -la
 
       - name: Build APK
