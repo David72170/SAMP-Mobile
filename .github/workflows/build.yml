@@ -31,11 +31,20 @@ jobs:
           yes | $SDKM --licenses >/dev/null || true
           $SDKM "ndk;27.0.12077973" "cmake;3.22.1"
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+      - name: Debug: list files
+        run: ls -la
 
       - name: Build APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: |
+          GRADLEW=$(find "$GITHUB_WORKSPACE" -name gradlew -type f | head -n 1)
+          echo "gradlew: $GRADLEW"
+          if [ -z "$GRADLEW" ]; then
+            echo "gradlew не найден в репозитории"
+            exit 1
+          fi
+          chmod +x "$GRADLEW"
+          cd "$(dirname "$GRADLEW")"
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Rename APK
         run: |
@@ -55,3 +64,4 @@ jobs:
           files: GLOP-RP-client.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
