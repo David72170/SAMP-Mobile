@@ -24,6 +24,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
       - name: Install NDK and CMake
         run: |
           SDKM=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
@@ -32,19 +37,27 @@ jobs:
           $SDKM "ndk;27.0.12077973" "cmake;3.22.1"
 
       - name: Debug list files
-        run: ls -la
+        run: |
+          echo "=== Папка репозитория ==="
+          ls -la
+          echo "=== Всё, что есть внутри (глубина 3) ==="
+          find . -maxdepth 3 -not -path './.git/*' | head -n 60
+          echo "=== Текущая ветка и последний коммит ==="
+          git branch -a
+          git log --oneline -3
 
       - name: Build APK
         run: |
           GRADLEW=$(find "$GITHUB_WORKSPACE" -name gradlew -type f | head -n 1)
-          echo "gradlew: $GRADLEW"
-          if [ -z "$GRADLEW" ]; then
-            echo "gradlew не найден в репозитории"
-            exit 1
+          if [ -n "$GRADLEW" ]; then
+            echo "Найден gradlew: $GRADLEW"
+            chmod +x "$GRADLEW"
+            cd "$(dirname "$GRADLEW")"
+            ./gradlew assembleDebug --no-daemon --stacktrace
+          else
+            echo "gradlew нет — собираем системным Gradle 8.7"
+            gradle assembleDebug --no-daemon --stacktrace
           fi
-          chmod +x "$GRADLEW"
-          cd "$(dirname "$GRADLEW")"
-          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Rename APK
         run: |
@@ -64,4 +77,3 @@ jobs:
           files: GLOP-RP-client.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
